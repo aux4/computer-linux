@@ -8,12 +8,12 @@ raise (foreground-only), focus, and hide/unhide.
 ```
 
 ```beforeAll
-aux4 computer linux open mousepad --wait 15s > /dev/null
-aux4 computer linux type "aux4/computer-linux window test" --app mousepad > /dev/null
+aux4 computer linux app open mousepad --wait 15s > /dev/null
+aux4 computer linux keyboard type "aux4/computer-linux window test" --app mousepad > /dev/null
 ```
 
 ```afterAll
-aux4 computer linux quit mousepad --force true > /dev/null 2>&1 || true
+aux4 computer linux app quit mousepad --force true > /dev/null 2>&1 || true
 ```
 
 ## listing and geometry
@@ -70,7 +70,7 @@ aux4 computer linux window minimize --app mousepad | jq -c '{before: .before.min
 ### should report a foreground fallback when screenshotting a minimized window
 
 ```execute
-aux4 computer linux screenshot --app mousepad --output /tmp/computer-linux-minimized.png | jq -c '{mode, minimized: (.fallbackReason | test("minimized"))}'
+aux4 computer linux screen capture --app mousepad --output /tmp/computer-linux-minimized.png | jq -c '{mode, minimized: (.fallbackReason | test("minimized"))}'
 ```
 
 ```expect
@@ -125,7 +125,7 @@ aux4 computer linux window raise --app mousepad --mode background
 ### should focus mousepad
 
 ```execute
-aux4 computer linux focus mousepad | jq -c '{mode, success}'
+aux4 computer linux app focus mousepad | jq -c '{mode, success}'
 ```
 
 ```expect
@@ -137,7 +137,7 @@ aux4 computer linux focus mousepad | jq -c '{mode, success}'
 ### should hide mousepad
 
 ```execute
-aux4 computer linux hide mousepad | jq -c '{hidden, changed, mode}'
+aux4 computer linux app hide mousepad | jq -c '{hidden, changed, mode}'
 ```
 
 ```expect
@@ -147,7 +147,7 @@ aux4 computer linux hide mousepad | jq -c '{hidden, changed, mode}'
 ### should read hidden back from apps
 
 ```execute
-aux4 computer linux apps | jq -c '[.apps[] | select(.name == "Mousepad")][0].hidden'
+aux4 computer linux app list | jq -c '[.apps[] | select(.name == "Mousepad")][0].hidden'
 ```
 
 ```expect
@@ -157,7 +157,7 @@ true
 ### should report no change hiding an already-hidden app
 
 ```execute
-aux4 computer linux hide mousepad | jq -c '.changed'
+aux4 computer linux app hide mousepad | jq -c '.changed'
 ```
 
 ```expect
@@ -167,7 +167,7 @@ false
 ### should unhide mousepad
 
 ```execute
-aux4 computer linux unhide mousepad | jq -c '{hidden, changed}'
+aux4 computer linux app unhide mousepad | jq -c '{hidden, changed}'
 ```
 
 ```expect

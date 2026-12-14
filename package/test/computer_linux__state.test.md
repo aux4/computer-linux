@@ -31,3 +31,13 @@ aux4 computer linux state --app ThisAppDoesNotExist12345
 ```error:partial
 App not running*?
 ```
+
+### should preserve limit validation for interactive state
+
+```execute
+aux4 computer linux state --format interactive --limit 0
+```
+
+```error:partial
+Invalid --limit '0'*?
+```

@@ -20,17 +20,17 @@ exists
 ### should refuse input commands while it exists
 
 ```execute
-AUX4_COMPUTER_STATE_DIR=$PWD/state aux4 computer linux click --x 1 --y 1 2>&1 | jq -c '{stopped, command, says: (.error | test("^Stopped: .*STOP exists"))}'
+AUX4_COMPUTER_STATE_DIR=$PWD/state aux4 computer linux mouse click --x 1 --y 1 2>&1 | jq -c '{stopped, command, says: (.error | test("^Stopped: .*STOP exists"))}'
 ```
 
 ```expect
-{"stopped":true,"command":"click","says":true}
+{"stopped":true,"command":"mouse click","says":true}
 ```
 
 ### should exit with code 1 when refused
 
 ```execute
-AUX4_COMPUTER_STATE_DIR=$PWD/state aux4 computer linux type hi 2>/dev/null; echo "exit=$?"
+AUX4_COMPUTER_STATE_DIR=$PWD/state aux4 computer linux keyboard type hi 2>/dev/null; echo "exit=$?"
 ```
 
 ```expect
@@ -54,7 +54,7 @@ AUX4_COMPUTER_STATE_DIR=$PWD/state aux4 computer linux log | jq -c '{stopped, co
 ```
 
 ```expect
-{"stopped":true,"commands":["click","type","clipboard paste"],"results":["error"]}
+{"stopped":true,"commands":["mouse click","keyboard type","clipboard paste"],"results":["error"]}
 ```
 
 ### should keep read-only commands working
@@ -70,7 +70,7 @@ AUX4_COMPUTER_STATE_DIR=$PWD/state aux4 computer linux log | jq '.entries | type
 ### should allow input again after resume
 
 ```execute
-AUX4_COMPUTER_STATE_DIR=$PWD/state aux4 computer linux resume | jq -c '{stopped, removed}'; AUX4_COMPUTER_DRY_RUN=1 AUX4_COMPUTER_STATE_DIR=$PWD/state aux4 computer linux click --x 1 --y 1 | jq -c '{dryRun}'
+AUX4_COMPUTER_STATE_DIR=$PWD/state aux4 computer linux resume | jq -c '{stopped, removed}'; AUX4_COMPUTER_DRY_RUN=1 AUX4_COMPUTER_STATE_DIR=$PWD/state aux4 computer linux mouse click --x 1 --y 1 | jq -c '{dryRun}'
 ```
 
 ```expect
@@ -83,7 +83,7 @@ AUX4_COMPUTER_STATE_DIR=$PWD/state aux4 computer linux resume | jq -c '{stopped,
 ### should refuse input with AUX4_COMPUTER_STOP=1
 
 ```execute
-AUX4_COMPUTER_STOP=1 AUX4_COMPUTER_STATE_DIR=$PWD/state aux4 computer linux shortcut ctrl+c --app mousepad 2>&1 | jq -c '{stopped, says: (.error | test("AUX4_COMPUTER_STOP=1 is set"))}'
+AUX4_COMPUTER_STOP=1 AUX4_COMPUTER_STATE_DIR=$PWD/state aux4 computer linux keyboard shortcut ctrl+c --app mousepad 2>&1 | jq -c '{stopped, says: (.error | test("AUX4_COMPUTER_STOP=1 is set"))}'
 ```
 
 ```expect

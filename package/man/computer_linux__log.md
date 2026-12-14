@@ -23,5 +23,5 @@ aux4 computer linux log --limit 1
 ```
 
 ```json
-{"entries":[{"app":"Galculator","args":{"app":"galculator","button":"left","count":"1","element":"0.0.0.1.2.0.3","mode":"auto"},"command":"click","method":"Click","mode":"background","ms":7,"provider":"linux","result":"ok","ts":"2026-11-03T03:21:22.871Z"}],"path":"/home/sally/.local/state/aux4-computer/actions.jsonl","stopped":false}
+{"entries":[{"app":"Galculator","args":{"app":"galculator","button":"left","count":"1","element":"0.0.0.1.2.0.3","mode":"auto"},"command":"element click","method":"Click","mode":"background","ms":7,"provider":"linux","result":"ok","ts":"2026-11-03T03:21:22.871Z"}],"path":"/home/sally/.local/state/aux4-computer/actions.jsonl","stopped":false}
 ```

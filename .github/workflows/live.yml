@@ -24,7 +24,7 @@ jobs:
       - name: Install the desktop, apps and Tesseract
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends xvfb x11-utils openbox dbus-x11 at-spi2-core \
+          sudo apt-get install -y -qq --no-install-recommends xvfb x11-utils slop xclip openbox dbus-x11 at-spi2-core \
             libatk-adaptor libgail-common gsettings-desktop-schemas dconf-cli galculator mousepad \
             tesseract-ocr tesseract-ocr-eng fonts-dejavu-core jq > /dev/null
 
@@ -75,24 +75,24 @@ jobs:
           npm install -g jest > /dev/null
           aux4 aux4 pkger install aux4/test
 
-      - name: Live UI test (galculator + mousepad)
-        working-directory: package
-        run: aux4 test run --dir test-live
-
       - name: Install aux4/computer
         working-directory: package
         run: AUX4_REGISTRY_URL="$AUX4_DEV_REGISTRY" aux4 aux4 pkger install aux4/computer
 
+      - name: Live UI test (galculator + mousepad)
+        working-directory: package
+        run: aux4 test run --dir test-live
+
       - name: Conformance (aux4/computer provider contract)
         working-directory: package
-        run: aux4 computer conformance --provider linux
+        run: aux4 computer provider conformance --provider linux
 
       - name: Capture screenshots
         if: always()
         working-directory: package
         run: |
           mkdir -p "$RUNNER_TEMP/live/screenshots"
-          aux4 computer linux screenshot --output "$RUNNER_TEMP/live/screenshots/final.png" || true
+          aux4 computer linux screen capture --output "$RUNNER_TEMP/live/screenshots/final.png" || true
 
       - name: Upload screenshots and outputs
         if: always()

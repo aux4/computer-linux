@@ -313,6 +313,7 @@ func ocrMatches(lines []ocrLine, origin rect, scale float64, window *rect, filte
 }
 
 func cmdOCR(a map[string]string) (obj, *cmdError) {
+	var menuApp *app
 	level := a["level"]
 	if level == "" {
 		level = "accurate"
@@ -395,6 +396,7 @@ func cmdOCR(a map[string]string) (obj, *cmdError) {
 		img, origin, scale = c.img, c.origin, 1
 		o["source"], o["mode"] = c.source, c.mode
 		o["width"], o["height"], o["scale"] = c.img.Bounds().Dx(), c.img.Bounds().Dy(), 1
+		menuApp = c.app
 		if c.app != nil {
 			o["app"] = c.app.Name
 			o["window"] = c.windowObj(x)
@@ -413,5 +415,73 @@ func cmdOCR(a map[string]string) (obj, *cmdError) {
 		return nil, err
 	}
 	o["matches"] = ocrMatches(lines, origin, scale, window, a["text"])
+	if os.Getenv("AUX4_COMPUTER_VISIBLE_MENUS") == "1" && a["text"] == "" && a["image"] == "" {
+		rows := make(chan []string, 1)
+		go func() { rows <- visibleMenus(ctx, menuApp) }()
+		select {
+		case menus := <-rows:
+			if len(menus) > 0 {
+				o["menus"] = menus
+			}
+		case <-ctx.Done():
+		case <-time.After(500 * time.Millisecond):
+		}
+	}
 	return o, nil
+}
+
+// Walk only visible branches. Popup menus can be outside the captured window.
+// Menu discovery is optional and must never turn a successful OCR into an error.
+func visibleMenus(ctx context.Context, ap *app) []string {
+	if ap == nil {
+		ap, _ = frontmostApp(true)
+	} else if ap.A == nil && ap.Pid > 0 {
+		for _, candidate := range listApps(true) {
+			if candidate.Pid == ap.Pid {
+				ap = candidate
+				break
+			}
+		}
+	}
+	if ap == nil {
+		return nil
+	}
+	b, ai, err := ap.needA11y()
+	if err != nil {
+		return nil
+	}
+	return visibleMenuPaths(ctx, b, ai.root)
+}
+
+func visibleMenuPaths(ctx context.Context, b *a11yBus, root *node) []string {
+	var rows []string
+	paths := make(map[*node]string)
+	b.walk(root, 12, 600, func(n *node, depth int) bool {
+		if ctx.Err() != nil || len(rows) >= 48 || !n.has(stShowing) {
+			return false
+		}
+		if n.role == "menu bar" {
+			paths[n] = ""
+			return true
+		}
+		parent, inMenu := paths[n.parent]
+		if !inMenu {
+			return !menuFamily[n.role]
+		}
+		if !menuFamily[n.role] || n.role == "separator" || n.role == "tearoff menu item" {
+			return false
+		}
+		title := strings.Join(strings.Fields(cut(n.label(), 80)), " ")
+		if title == "" {
+			paths[n] = parent
+			return true
+		}
+		if parent != "" {
+			title = parent + " > " + title
+		}
+		paths[n] = title
+		rows = append(rows, title)
+		return true
+	})
+	return rows
 }

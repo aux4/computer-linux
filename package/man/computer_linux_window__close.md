@@ -2,7 +2,7 @@
 
 Asks the window to close (`_NET_CLOSE_WINDOW`, like its close button) and waits up to 2s. `closed` is `true` when it went
 away (`after` is `null`). When the app asks first — an unsaved document's "save changes?" dialog — `closed` is `false`
-and the result has the `dialog` (as `dialog` reports it) and a `note`; answer it with `dialog --app <name> --press
+and the result has the `dialog read` (as `dialog read` reports it) and a `note`; answer it with `dialog --app <name> --button
 <button>`.
 
 #### Usage

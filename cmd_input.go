@@ -40,6 +40,54 @@ func screenPoint(ap *app, appGiven bool, x, y float64) (float64, float64, *cmdEr
 	return r.X + x, r.Y + y, nil
 }
 
+// AT-SPI actions can bypass a modal grab and activate the window underneath.
+// Only consider visible, explicitly modal top-levels in the target application.
+func (b *a11yBus) checkModalClick(ai *appInfo, target *node) *cmdError {
+	var modal *node
+	for _, w := range b.childrenOf(ai.root) {
+		b.load(w)
+		if !w.has(stModal) || !w.has(stShowing) || w.has(stIconified) {
+			continue
+		}
+		if w.has(stActive) {
+			modal = w
+			break
+		}
+		if modal == nil || topIndex(target.ref) == topIndex(w.ref) {
+			modal = w
+		}
+	}
+	if modal == nil || topIndex(target.ref) == topIndex(modal.ref) {
+		return nil
+	}
+	return errf("Click not run: a modal dialog is blocking the target window. Inspect it with computer state before acting. Ask if the user's choice is unclear.")
+}
+
+// Resolve a fresh accessible object, never a cached position or a fuzzy match.
+// Count disabled matches too, so a disabled choice cannot redirect a click.
+func buttonByLabel(nodes []*node, truncated bool, label string) (*node, *cmdError) {
+	if truncated {
+		return nil, errf("Incomplete accessibility tree. Inspect state and use --element")
+	}
+	var match *node
+	for _, n := range nodes {
+		if n.role != "push button" || !n.has(stShowing) || n.label() != label {
+			continue
+		}
+		if match != nil {
+			return nil, errf("Multiple buttons labelled %q. Inspect state and choose a unique --element", label)
+		}
+		match = n
+	}
+	if match == nil {
+		return nil, errf("No visible button labelled %q. Inspect state for the exact label", label)
+	}
+	if interaction(match) != "click" {
+		return nil, errf("Button %q is not enabled for clicking", label)
+	}
+	return match, nil
+}
+
 func cmdClick(a map[string]string) (obj, *cmdError) {
 	mode, e := parseMode(a["mode"])
 	if e != nil {
@@ -56,12 +104,18 @@ func cmdClick(a map[string]string) (obj, *cmdError) {
 	if e != nil {
 		return nil, e
 	}
-	ref := a["element"]
-	if ref == "" && (a["x"] == "" || a["y"] == "") {
+	ref, label := a["element"], a["label"]
+	if label != "" {
+		if strings.TrimSpace(label) == "" || strings.TrimSpace(a["app"]) == "" || ref != "" || a["x"] != "" || a["y"] != "" || count != 1 || button != "left" || mode == "foreground" {
+			return nil, errf("Use --label with --app for one background button press, without --element or coordinates")
+		}
+		mode = "background"
+	}
+	if ref == "" && label == "" && (a["x"] == "" || a["y"] == "") {
 		return nil, errf("Provide --x and --y, or --element <ref> from find/read/state")
 	}
 	var px, py float64
-	if ref == "" {
+	if ref == "" && label == "" {
 		if px, e = parseFloatArg("x", a["x"]); e != nil {
 			return nil, e
 		}
@@ -79,6 +133,9 @@ func cmdClick(a map[string]string) (obj, *cmdError) {
 		m, r, err := decideMode("click", mode, bgPossible, reason)
 		if err != nil {
 			return nil, err
+		}
+		if label != "" {
+			return withDryRun(obj{"label": label, "app": a["app"]}, m, r), nil
 		}
 		if ref != "" {
 			o := obj{"clicked": ref}
@@ -99,14 +156,24 @@ func cmdClick(a map[string]string) (obj, *cmdError) {
 	}
 	appGiven := a["app"] != ""
 
-	if ref != "" {
+	if ref != "" || label != "" {
 		b, ai, e := ap.needA11y()
 		if e != nil {
 			return nil, e
 		}
-		n, e := b.resolve(ai, ref)
+		var n *node
+		if label != "" {
+			nodes, truncated := snapshot(b, ai.root, 40, 4000, false)
+			n, e = buttonByLabel(nodes, truncated, label)
+		} else {
+			n, e = b.resolve(ai, ref)
+		}
 		if e != nil {
 			return nil, e
+		}
+		ref = n.ref
+		if err := b.checkModalClick(ai, n); err != nil {
+			return nil, err
 		}
 		m, r, err := decideMode("click", mode, bgPossible, reason)
 		if err != nil {
@@ -159,6 +226,9 @@ func cmdClick(a map[string]string) (obj, *cmdError) {
 			if target == nil {
 				why = "no accessible element with an action at that point"
 			} else {
+				if err := b.checkModalClick(ai, target); err != nil {
+					return nil, err
+				}
 				act, perr := b.press(target)
 				if perr == nil {
 					o["action"] = act
@@ -696,6 +766,22 @@ func cmdScroll(a map[string]string) (obj, *cmdError) {
 			return nil, e
 		}
 	}
+	switch a["direction"] {
+	case "":
+		if dx == 0 && dy == 0 {
+			dy = -200
+		}
+	case "up", "down":
+		dy = math.Abs(dy)
+		if dy == 0 {
+			dy = 200
+		}
+		if a["direction"] == "down" {
+			dy = -dy
+		}
+	default:
+		return nil, errf("Invalid --direction: use up or down")
+	}
 	hasPoint := a["x"] != "" && a["y"] != ""
 	var px, py float64
 	if hasPoint {
@@ -705,6 +791,22 @@ func cmdScroll(a map[string]string) (obj, *cmdError) {
 		if py, e = parseFloatArg("y", a["y"]); e != nil {
 			return nil, e
 		}
+	}
+	if a["app"] == "" && !hasPoint && mode != "background" {
+		o := obj{"dx": dx, "dy": dy, "mode": "foreground"}
+		if dryRun() {
+			return withDryRun(o, "foreground", ""), nil
+		}
+		x, e := X("scroll")
+		if e != nil {
+			return nil, e
+		}
+		if e := x.requireXTest("scroll"); e != nil {
+			return nil, e
+		}
+		x.scrollWheel(dx, dy)
+		o["method"] = "xtest"
+		return o, nil
 	}
 	if dryRun() {
 		m, r, err := decideMode("scroll", mode, true, "")
@@ -784,6 +886,13 @@ func cmdScroll(a map[string]string) (obj, *cmdError) {
 	}
 	x.motion(int(sx), int(sy))
 	x.sync()
+	x.scrollWheel(dx, dy)
+	o["method"] = "xtest"
+	setFallback(o, "foreground", reason, fs.end())
+	return o, nil
+}
+
+func (x *xconn) scrollWheel(dx, dy float64) {
 	wheel := func(n int, up, down byte) {
 		btn := down
 		if n < 0 {
@@ -795,13 +904,10 @@ func cmdScroll(a map[string]string) (obj, *cmdError) {
 		}
 	}
 	// one wheel click scrolls about 50 pixels; negative dy scrolls down
-	wheel(int(math.Round(-dy/50)), 5, 4)
+	wheel(int(math.Round(dy/50)), 5, 4)
 	wheel(int(math.Round(dx/50)), 6, 7)
 	x.sync()
 	time.Sleep(60 * time.Millisecond)
-	o["method"] = "xtest"
-	setFallback(o, "foreground", reason, fs.end())
-	return o, nil
 }
 
 // pressableAtAny returns the deepest element at a screen point in the app's windows.

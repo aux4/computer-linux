@@ -3,10 +3,12 @@
 Enters (`true`, the default) or leaves (`false`) full screen through `_NET_WM_STATE_FULLSCREEN` and waits up to 5s.
 Leaving full screen puts the window back where the window manager decides.
 
+With `--format interactive`, successful actions on an app include the updated `state` when available. If `stateNote` appears, inspect the app before continuing. Use `--format json` for the original receipt.
+
 #### Usage
 
 ```bash
-aux4 computer linux window fullscreen [true|false] [--app <name>] [--title <title> | --index <n>] [--mode auto|background|foreground]
+aux4 computer linux window fullscreen [true|false] [--app <name>] [--title <title> | --index <n>] [--mode auto|background|foreground] [--format interactive|json]
 ```
 
 --app     App whose window to use (default: the frontmost app)

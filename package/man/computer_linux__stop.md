@@ -6,6 +6,8 @@ directory (`${XDG_STATE_HOME:-~/.local/state}/aux4-computer`, or `AUX4_COMPUTER_
 `"stopped":true` before touching anything, dry runs included. Read-only commands keep working. Refusals are recorded
 in the action log. `resume` (or `aux4 computer resume`) turns it off.
 
+The switch also blocks process changes and `screen capture --clipboard true`. You can still inspect processes and save a screenshot to a file.
+
 #### Usage
 
 ```bash
@@ -23,9 +25,9 @@ aux4 computer linux stop
 ```
 
 ```bash
-aux4 computer linux click --element 0.1 --app galculator
+aux4 computer linux element click --element 0.1 --app galculator
 ```
 
 ```json
-{"command":"click","error":"Stopped: aux4 computer linux is not sending input or changing state (/home/sally/.local/state/aux4-computer/STOP exists). Run 'aux4 computer resume' (or 'aux4 computer linux resume') to allow it again.","stopped":true}
+{"command":"mouse click","error":"Stopped: aux4 computer linux is not sending input or changing state (/home/sally/.local/state/aux4-computer/STOP exists). Run 'aux4 computer resume' (or 'aux4 computer linux resume') to allow it again.","stopped":true}
 ```

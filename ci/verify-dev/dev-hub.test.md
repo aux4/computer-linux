@@ -11,25 +11,25 @@ Xvfb/openbox/dbus/AT-SPI desktop setup steps.
 ```
 
 ```afterAll
-aux4 computer linux quit galculator --force true > /dev/null 2>&1 || true
+aux4 computer linux app quit galculator --force true > /dev/null 2>&1 || true
 ```
 
 ## info and providers
 
-### should report provider linux, contract 1, x11 session and the background/ocr capabilities
+### should report provider linux, contract 2, x11 session and the background/ocr capabilities
 
 ```execute
-aux4 computer linux info | jq -c '{provider, contract, session, background: .capabilities.background, ocr: .capabilities.ocr}'
+aux4 computer linux provider info | jq -c '{provider, contract, session, background: .capabilities.background, ocr: .capabilities.ocr}'
 ```
 
 ```expect
-{"provider":"linux","contract":1,"session":"x11","background":true,"ocr":true}
+{"provider":"linux","contract":2,"session":"x11","background":true,"ocr":true}
 ```
 
 ### should match the pinned version when one is expected
 
 ```execute
-VERSION=$(aux4 computer linux info | jq -r .version)
+VERSION=$(aux4 computer linux provider info | jq -r .version)
 if [ -n "$EXPECTED_VERSION" ]; then [ "$VERSION" = "$EXPECTED_VERSION" ] && echo match || echo "mismatch: $VERSION != $EXPECTED_VERSION"; else echo "skip (no version pinned)"; fi
 ```
 
@@ -40,7 +40,7 @@ if [ -n "$EXPECTED_VERSION" ]; then [ "$VERSION" = "$EXPECTED_VERSION" ] && echo
 ### should be seen by the core's providers list as ok
 
 ```execute
-aux4 computer providers | jq -c '[.providers[] | select(.provider == "linux" and .status == "ok")] | length'
+aux4 computer provider list | jq -c '[.providers[] | select(.provider == "linux" and .status == "ok")] | length'
 ```
 
 ```expect
@@ -52,7 +52,7 @@ aux4 computer providers | jq -c '[.providers[] | select(.provider == "linux" and
 ### should open galculator
 
 ```execute
-aux4 computer linux open galculator --wait 15s | jq -r .mode
+aux4 computer linux app open galculator --wait 15s | jq -r .mode
 ```
 
 ```expect
@@ -62,8 +62,8 @@ background
 ### should press 7 in the background through the provider
 
 ```execute
-REF=$(aux4 computer linux find "" --role AXButton --app galculator | jq -r '[.matches[] | select(.label == "7")][0].ref')
-aux4 computer linux click --element "$REF" --app galculator | jq -c '{mode, label: .element.label}'
+REF=$(aux4 computer linux element find "" --role AXButton --app galculator | jq -r '[.matches[] | select(.label == "7")][0].ref')
+aux4 computer linux element click --element "$REF" --app galculator | jq -c '{mode, label: .element.label}'
 ```
 
 ```expect
@@ -73,7 +73,7 @@ aux4 computer linux click --element "$REF" --app galculator | jq -c '{mode, labe
 ### should find 7 through the core's OS dispatch
 
 ```execute
-aux4 computer find 7 --role text --app galculator | jq -c '[.matches[] | select(.value == "7")] | length > 0'
+aux4 computer element find 7 --role text --app galculator | jq -c '[.matches[] | select(.value == "7")] | length > 0'
 ```
 
 ```expect
@@ -84,8 +84,8 @@ true
 
 ```execute
 for k in AC 2 5 6 '*' 7 =; do
-  R=$(aux4 computer find "" --role AXButton --app galculator | jq -r --arg k "$k" '[.matches[] | select(.label == $k)][0].ref')
-  aux4 computer click --element "$R" --app galculator | jq -r '.mode'
+  R=$(aux4 computer element find "" --role AXButton --app galculator | jq -r --arg k "$k" '[.matches[] | select(.label == $k)][0].ref')
+  aux4 computer element click --element "$R" --app galculator | jq -r '.mode'
 done
 ```
 
@@ -114,7 +114,7 @@ true
 ### should see 1792 via OCR
 
 ```execute
-aux4 computer ocr --app galculator --text 1792 | jq -c '.matches | length > 0'
+aux4 computer screen ocr --app galculator --text 1792 | jq -c '.matches | length > 0'
 ```
 
 ```expect
@@ -124,7 +124,7 @@ true
 ### should quit galculator
 
 ```execute
-aux4 computer linux quit galculator | jq -c '.terminated'
+aux4 computer linux app quit galculator | jq -c '.terminated'
 ```
 
 ```expect
@@ -138,7 +138,7 @@ true
 ```
 
 ```execute
-aux4 computer conformance --provider linux 2>&1 | sed -E 's/\x1b\[[0-9;]*[a-zA-Z]//g' | grep -E '^Tests:'
+aux4 computer provider conformance --provider linux 2>&1 | sed -E 's/\x1b\[[0-9;]*[a-zA-Z]//g' | grep -E '^Tests:'
 ```
 
 ```expect:regex

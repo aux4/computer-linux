@@ -13,5 +13,5 @@ aux4 computer linux <command> [options]
 #### Example
 
 ```bash
-aux4 computer linux info
+aux4 computer linux provider info
 ```

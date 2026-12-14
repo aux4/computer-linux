@@ -85,6 +85,9 @@ func windowEntries(x *xconn, ap *app, b *a11yBus) []any {
 }
 
 func cmdWindowList(a map[string]string) (obj, *cmdError) {
+	if a["app"] == "" {
+		return cmdWindows(a)
+	}
 	ap, e := targetApp(a["app"], true)
 	if e != nil {
 		return nil, e
@@ -489,7 +492,7 @@ func cmdWindowClose(a map[string]string) (obj, *cmdError) {
 			prepareOrigins(b, ap)
 			if d := findDialog(b, ap, nil); d != nil {
 				o["dialog"] = describeDialog(b, ap, d, nil, appOrigin(ap, true))
-				o["note"] = "the app asks before closing: answer with dialog --app " + ap.Name + " --press <button>"
+				o["note"] = "the app asks before closing: answer with dialog click --app " + ap.Name + " --button <button>"
 			}
 		}
 	}
@@ -717,7 +720,7 @@ func cmdQuit(a map[string]string) (obj, *cmdError) {
 	}
 	if d := checkDialog(); d != nil {
 		o["terminated"], o["dialog"], o["method"] = false, d, "close-windows"
-		o["note"] = "a dialog is open and keeps the app from quitting: answer it with dialog --app " + ap.Name + " --press <button>, then quit again"
+		o["note"] = "a dialog is open and keeps the app from quitting: answer it with dialog click --app " + ap.Name + " --button <button>, then quit again"
 		return o, nil
 	}
 	o["method"] = "close-windows"
@@ -748,7 +751,7 @@ func cmdQuit(a map[string]string) (obj, *cmdError) {
 			}
 			if d != nil {
 				o["terminated"], o["dialog"], o["waited"] = false, d, secs(time.Since(start))
-				o["note"] = "the app asks before quitting: answer with dialog --app " + ap.Name + " --press <button> (it quits after \"Don't Save\"/\"Close without Saving\"), or press Cancel to keep it running"
+				o["note"] = "the app asks before quitting: answer with dialog click --app " + ap.Name + " --button <button> (it quits after \"Don't Save\"/\"Close without Saving\"), or press Cancel to keep it running"
 				return o, nil
 			}
 		}

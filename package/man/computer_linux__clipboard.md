@@ -1,6 +1,6 @@
 #### Description
 
-Clipboard commands for the X11 `CLIPBOARD` selection: `copy`, `paste` and `read`. Text only.
+Clipboard commands for the X11 `CLIPBOARD` selection: `copy`, `paste` and `clipboard read`. Text only.
 
 #### Usage
 

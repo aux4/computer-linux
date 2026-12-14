@@ -24,7 +24,7 @@ func sessionType() string {
 	return "none"
 }
 
-const waylandHint = "Run the session under X11 (choose an Xorg/X11 session at login) or run the app under XWayland with DISPLAY set; a portal-based Wayland mode is planned. Accessibility commands (read, find, state, click --element, type, set, select, menu, dialog) still work on Wayland."
+const waylandHint = "Run the session under X11 (choose an Xorg/X11 session at login) or run the app under XWayland with DISPLAY set; a portal-based Wayland mode is planned. Accessibility commands (element read, element find, state, element click, keyboard type, element set, element select, menu, dialog) still work on Wayland."
 
 // requireX11 returns the standard unsupported error when there is no X server to talk to.
 func requireX11(command string) *cmdError {

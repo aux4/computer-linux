@@ -199,6 +199,10 @@ func editTarget(b *a11yBus, ap *app, ref string) (*node, *cmdError) {
 }
 
 func cmdState(a map[string]string) (obj, *cmdError) {
+	interactive := a["format"] == "interactive"
+	if !interactive && a["format"] != "" && a["format"] != "json" {
+		return nil, errf("Invalid --format: use json or interactive")
+	}
 	depth, e := parseIntArg("depth", a["depth"], 3)
 	if e != nil || depth < 0 {
 		return nil, errf("Invalid --depth '%s': use 0 or a positive number", a["depth"])
@@ -212,6 +216,10 @@ func cmdState(a map[string]string) (obj, *cmdError) {
 		return nil, e
 	}
 	o := obj{"depth": depth}
+	commands := obj{}
+	if interactive {
+		o["commands"] = commands
+	}
 	var x *xconn
 	if sessionType() == "x11" || sessionType() == "xwayland" {
 		x, _ = X("state")
@@ -245,6 +253,9 @@ func cmdState(a map[string]string) (obj, *cmdError) {
 		o["dialog"] = nil
 		o["elements"] = []any{}
 		o["note"] = ae.Error()
+		if interactive {
+			compactState(o, nil)
+		}
 		return o, nil
 	}
 	origin := appOrigin(ap, true)
@@ -296,6 +307,9 @@ func cmdState(a map[string]string) (obj, *cmdError) {
 					truncated = true
 					return
 				}
+				if interactive && menuFamily[c.role] && !c.has(stShowing) {
+					continue
+				}
 				meaningful := actionableRoles[c.role] || textRoles[c.role] || (c.role == "label")
 				nd := d
 				if meaningful {
@@ -304,7 +318,8 @@ func cmdState(a map[string]string) (obj, *cmdError) {
 						continue
 					}
 					e := obj{"ref": c.ref, "role": c.role, "label": cut(c.label(), 80)}
-					if v := b.valueOf(c); v != "" && !isPasswordRole(c.role) && v != c.label() {
+					v := b.valueOf(c)
+					if v != "" && !isPasswordRole(c.role) && v != c.label() {
 						e["value"] = cut(v, 80)
 					}
 					if c.hasFrame {
@@ -316,9 +331,12 @@ func cmdState(a map[string]string) (obj, *cmdError) {
 					if c.has(stFocused) {
 						e["focused"] = true
 					}
+					if interactive {
+						tagControl(c, e, commands, v)
+					}
 					els = append(els, e)
 				}
-				if menuFamily[c.role] && c.role != "menu bar" {
+				if !interactive && menuFamily[c.role] && c.role != "menu bar" {
 					continue // menus are listed by the menu command
 				}
 				visit(c, nd)
@@ -333,6 +351,9 @@ func cmdState(a map[string]string) (obj, *cmdError) {
 		if a["limit"] == "" {
 			o["note"] = "the element list was cut at --limit 120; use find or a larger --limit/--depth for more"
 		}
+	}
+	if interactive {
+		compactState(o, dlg)
 	}
 	return o, nil
 }

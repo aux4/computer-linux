@@ -5,10 +5,12 @@ Moves a window so the top-left corner of its content is at `--x`/`--y` (screen p
 once if needed; when it still differs a `note` says where it went. A full-screen window is refused. Negative values
 need `=`: `--x=-1200`.
 
+With `--format interactive`, successful actions on an app include the updated `state` when available. If `stateNote` appears, inspect the app before continuing. Use `--format json` for the original receipt.
+
 #### Usage
 
 ```bash
-aux4 computer linux window move --x <x> --y <y> [--app <name>] [--title <title> | --index <n>] [--mode auto|background|foreground]
+aux4 computer linux window move --x <x> --y <y> [--app <name>] [--title <title> | --index <n>] [--mode auto|background|foreground] [--format interactive|json]
 ```
 
 --app     App whose window to use (default: the frontmost app)

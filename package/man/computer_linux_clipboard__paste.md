@@ -4,10 +4,12 @@ Pastes the clipboard text into the app's focused text element. With `--text`, pu
 default **in the background**: the text is inserted at the caret (replacing a selection) through AT-SPI. Otherwise
 `auto` presses a real `ctrl+v` in the app and restores the previously active window; `background` errors instead.
 
+With `--format interactive`, successful actions on an app include the updated `state` when available. If `stateNote` appears, inspect the app before continuing. Use `--format json` for the original receipt.
+
 #### Usage
 
 ```bash
-aux4 computer linux clipboard paste [--text <text>] [--app <name>] [--mode auto|background|foreground]
+aux4 computer linux clipboard paste [--text <text>] [--app <name>] [--mode auto|background|foreground] [--format interactive|json]
 ```
 
 --text   Text to put on the clipboard before pasting

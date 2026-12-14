@@ -3,10 +3,12 @@
 Resizes a window's content to `--width`/`--height` pixels (give one to keep the other). Apps enforce minimum and
 maximum sizes: when the result differs, a `note` gives the size it kept.
 
+With `--format interactive`, successful actions on an app include the updated `state` when available. If `stateNote` appears, inspect the app before continuing. Use `--format json` for the original receipt.
+
 #### Usage
 
 ```bash
-aux4 computer linux window resize [--width <pixels>] [--height <pixels>] [--app <name>] [--title <title> | --index <n>] [--mode auto|background|foreground]
+aux4 computer linux window resize [--width <pixels>] [--height <pixels>] [--app <name>] [--title <title> | --index <n>] [--mode auto|background|foreground] [--format interactive|json]
 ```
 
 --app     App whose window to use (default: the frontmost app)

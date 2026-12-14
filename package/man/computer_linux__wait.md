@@ -4,19 +4,19 @@ Blocks until something shows up (or is gone) and returns as soon as it does, ins
 time.
 
 - **`--text`** (optionally with **`--role`**) — an element or text containing it. Each check reads the app's
-  accessibility tree first, like `find`; if nothing matches, it reads the app's window (or the main display) with
-  OCR, like `ocr`.
+  accessibility tree first, like `element find`; if nothing matches, it reads the app's window (or the main display) with
+  OCR, like `screen ocr`.
 - **`--role`** alone — any element with that role (accessibility only).
 - **`--app`** alone — the app is running and has an on-screen window. Needs no permission.
 - **`--gone true`** — wait until it is no longer there.
-- **`--source`** — `auto` (default), `ax` (accessibility only) or `ocr` (pixels only; no `--role`). In `auto`, OCR is
-  skipped (and `notes` says why) when Tesseract or screen capture isn't available.
+- **`--source`** — `auto` (default), `ax` (accessibility only) or `screen ocr` (pixels only; no `--role`). In `auto`, OCR is
+  skipped (and `provider notes` says why) when Tesseract or screen capture isn't available.
 - **`--timeout`** (default `10s`) and **`--interval`** (default `500ms`) accept `500ms`, `10s`, `2m` or seconds.
 
-Text matching ignores case, whitespace and commas. On success it prints `waited` (seconds), `source` (`ax`, `ocr`,
-`app`; `ax+ocr` for `--gone`), the `app`, and `matches` shaped like `find`, `ocr` or `windows` results. On timeout it
+Text matching ignores case, whitespace and commas. On success it prints `waited` (seconds), `source` (`ax`, `screen ocr`,
+`app`; `ax+ocr` for `--gone`), the `app`, and `matches` shaped like `element find`, `screen ocr` or `window list` results. On timeout it
 exits `1` with a JSON error naming the `condition` and what it `seen` on the last check: whether the app was
-`running` with a `window`, and the first texts from accessibility (`ax`) and OCR (`ocr`). `wait` only reads; it always
+`running` with a `window`, and the first texts from accessibility (`ax`) and OCR (`screen ocr`). `wait` only reads; it always
 stops at `--timeout`.
 
 #### Usage
@@ -29,7 +29,7 @@ text        Text to wait for (positional or `--text`)
 --role      Only elements with this role, e.g. `AXButton` or `push button`
 --app       App to watch; alone, wait for it to have an on-screen window
 --gone      `true` to wait until it's no longer there (default: `false`)
---source    `auto`, `ax` or `ocr` (default: `auto`)
+--source    `auto`, `ax` or `screen ocr` (default: `auto`)
 --timeout   How long to wait (default: `10s`)
 --interval  Pause between checks (default: `500ms`)
 

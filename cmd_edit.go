@@ -394,7 +394,7 @@ func cmdMenu(a map[string]string) (obj, *cmdError) {
 	}
 	bars := menuBars(b, ap)
 	if len(bars) == 0 {
-		return nil, errObj(obj{"error": ap.Name + " has no menu bar in its accessibility tree (apps with a header bar or hamburger menu use buttons instead: find --role AXButton)", "app": ap.Name})
+		return nil, errObj(obj{"error": ap.Name + " has no menu bar in its accessibility tree (apps with a header bar or hamburger menu use buttons instead: element find --role AXButton)", "app": ap.Name})
 	}
 	var top []*node
 	for _, bar := range bars {

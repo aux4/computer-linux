@@ -8,10 +8,12 @@ presses a real `ctrl+c` in the app and restores the previously active window; `b
 On X11 the clipboard lives in the process that owns it: a small background helper keeps the text available until
 another app copies something.
 
+With `--format interactive`, successful actions on an app include the updated `state` when available. If `stateNote` appears, inspect the app before continuing. Use `--format json` for the original receipt.
+
 #### Usage
 
 ```bash
-aux4 computer linux clipboard copy [--text <text>] [--app <name>] [--mode auto|background|foreground]
+aux4 computer linux clipboard copy [--text <text>] [--app <name>] [--mode auto|background|foreground] [--format interactive|json]
 ```
 
 --text   Text to put on the clipboard; omit to copy the app's selection

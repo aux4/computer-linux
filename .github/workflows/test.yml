@@ -34,6 +34,9 @@ jobs:
           npm install -g jest > /dev/null
           aux4 aux4 pkger install aux4/test
 
+      - name: Install the shared runtime for OCR and action feedback
+        run: AUX4_REGISTRY_URL="${{ github.ref_name == 'main' && 'https://api.hub.aux4.io/v1/packages' || 'https://dev.api.hub.aux4.io/v1/packages' }}" aux4 aux4 pkger install aux4/computer
+
       - name: Build
         run: CGO_ENABLED=0 go build -o package/aux4-computer-linux .
 

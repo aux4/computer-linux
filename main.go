@@ -9,39 +9,39 @@ import (
 
 // argument names, in the order the .aux4 passes them with values(...)
 var argSpecs = map[string][]string{
-	"info":            {},
-	"permissions":     {},
-	"screenshot":      {"output", "display", "app", "maxWidth", "annotate", "roles", "limit"},
-	"ocr":             {"app", "image", "text", "level", "languages", "mode", "scale", "timeout"},
-	"wait":            {"text", "role", "app", "gone", "source", "timeout", "interval"},
-	"read":            {"app", "depth"},
-	"find":            {"text", "role", "app"},
-	"click":           {"x", "y", "button", "count", "element", "app", "mode"},
-	"move":            {"x", "y"},
-	"drag":            {"x", "y", "toX", "toY"},
-	"type":            {"text", "delay", "app", "mode"},
-	"shortcut":        {"keys", "delay", "app", "mode"},
-	"scroll":          {"x", "y", "dx", "dy", "app", "mode"},
-	"cursor":          {},
-	"screen":          {},
-	"apps":            {},
-	"windows":         {},
-	"quit":            {"app", "force", "timeout"},
-	"hide":            {"app"},
-	"unhide":          {"app"},
-	"open":            {"app", "mode", "file", "url", "wait", "hidden"},
-	"focus":           {"app"},
-	"state":           {"app", "depth", "limit"},
-	"menu":            {"app", "path", "depth", "mode"},
-	"select":          {"app", "all", "text", "occurrence", "start", "length", "element", "mode"},
-	"set":             {"app", "element", "value", "checked", "option", "mode"},
-	"dialog":          {"app", "press", "mode"},
-	"log":             {"limit"},
-	"stop":            {},
-	"resume":          {},
-	"clipboard-copy":  {"text", "app", "mode"},
-	"clipboard-paste": {"text", "app", "mode"},
-	"clipboard-read":  {},
+	"info":              {},
+	"permissions":       {},
+	"screenshot":        {"output", "display", "app", "maxWidth", "annotate", "roles", "limit", "region", "clipboard"},
+	"ocr":               {"app", "image", "text", "level", "languages", "mode", "scale", "timeout"},
+	"wait":              {"text", "role", "app", "gone", "source", "timeout", "interval"},
+	"read":              {"app", "depth"},
+	"find":              {"text", "role", "app"},
+	"click":             {"x", "y", "button", "count", "element", "app", "mode", "label"},
+	"move":              {"x", "y"},
+	"drag":              {"x", "y", "toX", "toY"},
+	"type":              {"text", "delay", "app", "mode"},
+	"shortcut":          {"keys", "delay", "app", "mode"},
+	"scroll":            {"x", "y", "dx", "dy", "app", "mode", "direction"},
+	"cursor":            {},
+	"screen":            {},
+	"apps":              {},
+	"windows":           {},
+	"quit":              {"app", "force", "timeout"},
+	"hide":              {"app"},
+	"unhide":            {"app"},
+	"open":              {"app", "mode", "file", "url", "wait", "hidden"},
+	"focus":             {"app"},
+	"state":             {"app", "depth", "limit", "format"},
+	"menu":              {"app", "path", "depth", "mode"},
+	"select":            {"app", "all", "text", "occurrence", "start", "length", "element", "mode"},
+	"set":               {"app", "element", "value", "checked", "option", "mode"},
+	"dialog":            {"app", "press", "mode"},
+	"log":               {"limit"},
+	"stop":              {},
+	"resume":            {},
+	"clipboard-copy":    {"text", "app", "mode"},
+	"clipboard-paste":   {"text", "app", "mode"},
+	"clipboard-read":    {},
 	"window-list":       {"app"},
 	"window-move":       {"app", "title", "index", "mode", "x", "y"},
 	"window-resize":     {"app", "title", "index", "mode", "width", "height"},
@@ -63,6 +63,9 @@ func isAction(cmd string, a map[string]string) bool {
 		"quit", "hide", "unhide", "clipboard-copy", "clipboard-paste",
 		"window-move", "window-resize", "window-minimize", "window-restore", "window-close", "window-fullscreen", "window-raise":
 		return true
+	case "screenshot":
+		copyImage, _ := parseBool("clipboard", a["clipboard"], false)
+		return copyImage
 	case "menu":
 		return a["path"] != ""
 	case "dialog":
@@ -71,7 +74,27 @@ func isAction(cmd string, a map[string]string) bool {
 	return false
 }
 
-func logName(cmd string) string {
+func logName(cmd string, args map[string]string) string {
+	switch cmd {
+	case "click":
+		if args["element"] != "" || args["label"] != "" {
+			return "element click"
+		}
+		return "mouse click"
+	case "move", "drag", "scroll":
+		return "mouse " + cmd
+	case "type", "shortcut":
+		return "keyboard " + cmd
+	case "open", "focus", "quit", "hide", "unhide":
+		return "app " + cmd
+	case "set", "select":
+		return "element " + cmd
+	case "menu", "dialog":
+		return cmd + " click"
+	case "screenshot":
+		return "screen capture"
+	}
+
 	if strings.HasPrefix(cmd, "clipboard-") || strings.HasPrefix(cmd, "window-") {
 		return strings.Replace(cmd, "-", " ", 1)
 	}
@@ -121,14 +144,14 @@ func main() {
 	started := time.Now()
 	if action {
 		if stopped, _ := stopState(); stopped {
-			e := stoppedError(logName(cmd))
-			logAction(logName(cmd), args, args["app"], nil, e, started)
+			e := stoppedError(logName(cmd, args))
+			logAction(logName(cmd, args), args, args["app"], nil, e, started)
 			fail(e)
 		}
 	}
-	if action && denyPermissions() && !(cmd == "clipboard-copy" && args["text"] != "") {
-		e := errObj(obj{"error": "Accessibility permission not granted: " + a11yGuidance, "permission": "accessibility", "command": logName(cmd)})
-		logAction(logName(cmd), args, args["app"], nil, e, started)
+	if action && cmd != "screenshot" && denyPermissions() && !(cmd == "clipboard-copy" && args["text"] != "") {
+		e := errObj(obj{"error": "Accessibility permission not granted: " + a11yGuidance, "permission": "accessibility", "command": logName(cmd, args)})
+		logAction(logName(cmd, args), args, args["app"], nil, e, started)
 		fail(e)
 	}
 	res, err := runWithWatchdog(cmd, h, args)
@@ -139,7 +162,7 @@ func main() {
 				app = s
 			}
 		}
-		logAction(logName(cmd), args, app, res, err, started)
+		logAction(logName(cmd, args), args, app, res, err, started)
 	}
 	if err != nil {
 		fail(err)
@@ -166,7 +189,7 @@ func runWithWatchdog(cmd string, h handler, args map[string]string) (obj, *cmdEr
 	go func() {
 		defer func() {
 			if p := recover(); p != nil {
-				ch <- out{nil, errf("internal error in %s: %v", logName(cmd), p)}
+				ch <- out{nil, errf("internal error in %s: %v", logName(cmd, args), p)}
 			}
 		}()
 		r, e := h(args)
@@ -176,7 +199,7 @@ func runWithWatchdog(cmd string, h handler, args map[string]string) (obj, *cmdEr
 	case o := <-ch:
 		return o.r, o.e
 	case <-time.After(limit):
-		return nil, errObj(obj{"error": fmt.Sprintf("%s did not finish within %s", logName(cmd), limit), "timeout": limit.Seconds()})
+		return nil, errObj(obj{"error": fmt.Sprintf("%s did not finish within %s", logName(cmd, args), limit), "timeout": limit.Seconds()})
 	}
 }
 

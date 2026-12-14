@@ -1,21 +1,15 @@
 #### Description
 
-Lists the displays (RandR monitors, or the whole X screen): `index` (for `screenshot --display`), `id`, `name`, `main`
-(the primary monitor), bounds `x`/`y`/`width`/`height` in pixels and `scale` (from `Xft.dpi`, `1` at 96 dpi).
-Read-only; needs an X11 session.
+List displays, capture images and recognize text.
 
 #### Usage
 
 ```bash
-aux4 computer linux screen
+aux4 computer linux screen <list|capture|ocr> [options]
 ```
 
 #### Example
 
 ```bash
-aux4 computer linux screen
-```
-
-```json
-{"displays":[{"height":800,"id":344,"index":0,"main":true,"name":"screen","scale":1,"width":1280,"x":0,"y":0}]}
+aux4 computer linux screen capture --output screen.png
 ```

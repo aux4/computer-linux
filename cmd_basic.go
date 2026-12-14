@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-const contractVersion = 1
+const contractVersion = 2
 
 func packageVersion() string {
 	exe, err := os.Executable()
@@ -47,9 +47,9 @@ func tesseractPath() string {
 }
 
 type permStatus struct {
-	accessibility, screen, input bool
+	accessibility, screen, input                bool
 	a11yGuidance, screenGuidance, inputGuidance string
-	a11yEnabled                                  *bool
+	a11yEnabled                                 *bool
 }
 
 func checkPermissions() permStatus {
@@ -136,17 +136,20 @@ func cmdInfo(a map[string]string) (obj, *cmdError) {
 	x11 := p.screen
 	ocr := tesseractPath() != ""
 	caps := obj{
-		"background":    p.accessibility,
-		"accessibility": p.accessibility,
-		"screenshot":    x11,
-		"annotate":      x11 && p.accessibility,
-		"ocr":           ocr,
-		"ocrScreen":     ocr && x11,
-		"input":         p.input,
-		"windows":       x11,
-		"clipboard":     x11,
-		"menus":         p.accessibility,
-		"dialogs":       p.accessibility,
+		"background":          p.accessibility,
+		"accessibility":       p.accessibility,
+		"screenshot":          x11,
+		"screenshotRegion":    x11,
+		"screenshotClipboard": x11,
+		"scrollDirection":     true,
+		"annotate":            x11 && p.accessibility,
+		"ocr":                 ocr,
+		"ocrScreen":           ocr && x11,
+		"input":               p.input,
+		"windows":             x11,
+		"clipboard":           x11,
+		"menus":               p.accessibility,
+		"dialogs":             p.accessibility,
 	}
 	o := obj{
 		"provider":     "linux",
@@ -274,7 +277,6 @@ func cmdApps(a map[string]string) (obj, *cmdError) {
 	}
 	return obj{"apps": list}, nil
 }
-
 
 func cmdWindows(a map[string]string) (obj, *cmdError) {
 	x, e := X("windows")

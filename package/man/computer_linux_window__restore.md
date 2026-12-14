@@ -3,10 +3,12 @@
 Restores a minimized window by mapping it again, without activating it; if the window manager activated it anyway,
 the previously active window is put back (`restored`). Use `--title`/`--index` to pick a minimized window.
 
+With `--format interactive`, successful actions on an app include the updated `state` when available. If `stateNote` appears, inspect the app before continuing. Use `--format json` for the original receipt.
+
 #### Usage
 
 ```bash
-aux4 computer linux window restore [--app <name>] [--title <title> | --index <n>] [--mode auto|background|foreground]
+aux4 computer linux window restore [--app <name>] [--title <title> | --index <n>] [--mode auto|background|foreground] [--format interactive|json]
 ```
 
 --app     App whose window to use (default: the frontmost app)

@@ -2,10 +2,12 @@
 
 Minimizes (iconifies) a window with an ICCCM `WM_CHANGE_STATE` request and waits up to 3s for it.
 
+With `--format interactive`, successful actions on an app include the updated `state` when available. If `stateNote` appears, inspect the app before continuing. Use `--format json` for the original receipt.
+
 #### Usage
 
 ```bash
-aux4 computer linux window minimize [--app <name>] [--title <title> | --index <n>] [--mode auto|background|foreground]
+aux4 computer linux window minimize [--app <name>] [--title <title> | --index <n>] [--mode auto|background|foreground] [--format interactive|json]
 ```
 
 --app     App whose window to use (default: the frontmost app)

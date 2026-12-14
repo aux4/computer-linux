@@ -1,11 +1,14 @@
 package main
 
 import (
+	"bytes"
+	"context"
 	"fmt"
 	"image"
 	"image/color"
 	"image/png"
 	"os"
+	"os/exec"
 	"sort"
 	"strconv"
 	"strings"
@@ -29,14 +32,14 @@ func requireScreen(command string) *cmdError {
 
 // capture is an image of the screen or a window plus where it is on screen.
 type capture struct {
-	img    *image.RGBA
-	origin rect // screen rectangle the image covers (1 image pixel = 1 point)
-	app    *app
-	win    xproto.Window
-	source string
-	method string
-	mode   string
-	reason string
+	img      *image.RGBA
+	origin   rect // screen rectangle the image covers (1 image pixel = 1 point)
+	app      *app
+	win      xproto.Window
+	source   string
+	method   string
+	mode     string
+	reason   string
 	restored obj
 }
 
@@ -119,7 +122,7 @@ func resizeTo(img *image.RGBA, maxWidth int) (*image.RGBA, float64) {
 	}
 	s := float64(maxWidth) / float64(w)
 	h := int(float64(img.Bounds().Dy())*s + 0.5)
-	dst := image.NewRGBA(image.Rect(0, 0, maxWidth, h))
+	dst := image.NewRGBA(image.Rect(0, 0, maxWidth, max(1, h)))
 	xdraw.CatmullRom.Scale(dst, dst.Bounds(), img, img.Bounds(), xdraw.Src, nil)
 	return dst, s
 }
@@ -139,6 +142,26 @@ func writePNG(img image.Image, path string) (string, error) {
 	}
 	defer f.Close()
 	return path, png.Encode(f, img)
+}
+
+func parseRegion(raw string) (image.Rectangle, *cmdError) {
+	parts := strings.Split(raw, ",")
+	var n [4]int
+	bad := errf("Invalid --region: use x,y,width,height or select")
+	if len(parts) != 4 {
+		return image.Rectangle{}, bad
+	}
+	for i, v := range parts {
+		val, err := strconv.ParseUint(v, 10, 31)
+		if err != nil {
+			return image.Rectangle{}, bad
+		}
+		n[i] = int(val)
+	}
+	if n[2] == 0 || n[3] == 0 || n[0] > 1<<31-1-n[2] || n[1] > 1<<31-1-n[3] {
+		return image.Rectangle{}, bad
+	}
+	return image.Rect(n[0], n[1], n[0]+n[2], n[1]+n[3]), nil
 }
 
 func cmdScreenshot(a map[string]string) (obj, *cmdError) {
@@ -165,11 +188,60 @@ func cmdScreenshot(a map[string]string) (obj, *cmdError) {
 	if e != nil {
 		return nil, e
 	}
+	clipboard, e := parseBool("clipboard", a["clipboard"], false)
+	if e != nil {
+		return nil, e
+	}
+	region := a["region"]
+	var crop image.Rectangle
+	if region != "" {
+		if a["app"] != "" || annotate {
+			return nil, errf("--region cannot be combined with --app or --annotate")
+		}
+		if region != "select" {
+			crop, e = parseRegion(region)
+			if e != nil {
+				return nil, e
+			}
+		}
+	}
+	if clipboard && dryRun() {
+		return obj{"dryRun": true, "clipboard": true}, nil
+	}
+	if region == "select" {
+		if e := requireScreen("screenshot"); e != nil {
+			return nil, e
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 110*time.Second)
+		defer cancel()
+		cmd := exec.CommandContext(ctx, "slop", "-o", "-f", "%x,%y,%w,%h")
+		if cmd.Err != nil {
+			return nil, errf("Install slop to use --region select")
+		}
+		raw, err := cmd.Output()
+		if err != nil {
+			return nil, errf("Screen selection cancelled or failed")
+		}
+		crop, e = parseRegion(strings.TrimSpace(string(raw)))
+		if e != nil {
+			return nil, e
+		}
+	}
 	c, e := captureTarget("screenshot", a["app"], displayIdx, "auto")
 	if e != nil {
 		return nil, e
 	}
 	x, _ := X("screenshot")
+	if region != "" {
+		if region == "select" {
+			crop = crop.Sub(image.Pt(int(c.origin.X), int(c.origin.Y)))
+		}
+		if !crop.In(c.img.Bounds()) {
+			return nil, errf("--region is outside the display")
+		}
+		c.img = c.img.SubImage(crop).(*image.RGBA)
+		c.origin = rect{c.origin.X + float64(crop.Min.X), c.origin.Y + float64(crop.Min.Y), float64(crop.Dx()), float64(crop.Dy())}
+	}
 	img, scale := resizeTo(c.img, maxWidth)
 	o := obj{"width": img.Bounds().Dx(), "height": img.Bounds().Dy(), "scale": round2(scale)}
 	if c.app != nil {
@@ -211,11 +283,29 @@ func cmdScreenshot(a map[string]string) (obj, *cmdError) {
 			o["note"] = fmt.Sprintf("more elements than --limit %d: only the first %d are marked", limit, limit)
 		}
 	}
-	path, err := writePNG(img, a["output"])
-	if err != nil {
-		return nil, errf("Cannot write %s: %v", a["output"], err)
+	if !clipboard || a["output"] != "" {
+		path, err := writePNG(img, a["output"])
+		if err != nil {
+			return nil, errf("Cannot write %s: %v", a["output"], err)
+		}
+		o["path"] = path
 	}
-	o["path"] = path
+	if clipboard {
+		// xclip stays alive to serve image/png, including incremental X11 transfers.
+		cmd := exec.Command("xclip", "-selection", "clipboard", "-t", "image/png", "-i")
+		if cmd.Err != nil {
+			return nil, errf("Install xclip to copy screenshots")
+		}
+		var data bytes.Buffer
+		if err := png.Encode(&data, img); err != nil {
+			return nil, errf("Cannot encode screenshot: %v", err)
+		}
+		cmd.Stdin = &data
+		if err := cmd.Run(); err != nil {
+			return nil, errf("Cannot copy screenshot: %v", err)
+		}
+		o["clipboard"] = true
+	}
 	return o, nil
 }
 

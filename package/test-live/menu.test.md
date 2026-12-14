@@ -9,11 +9,11 @@ through the app's menu (Edit > Copy Display Value).
 ```
 
 ```beforeAll
-aux4 computer linux open galculator --wait 15s > /dev/null
+aux4 computer linux app open galculator --wait 15s > /dev/null
 ```
 
 ```afterAll
-aux4 computer linux quit galculator --force true > /dev/null 2>&1 || true
+aux4 computer linux app quit galculator --force true > /dev/null 2>&1 || true
 ```
 
 ## listing and switching modes
@@ -21,7 +21,7 @@ aux4 computer linux quit galculator --force true > /dev/null 2>&1 || true
 ### should list View in the menu
 
 ```execute
-aux4 computer linux menu --app galculator | jq -c '[.menus[].title] | index("View") != null'
+aux4 computer linux menu list --app galculator | jq -c '[.menus[].title] | index("View") != null'
 ```
 
 ```expect
@@ -31,10 +31,10 @@ true
 ### should switch to Scientific Mode in the background and add keys
 
 ```execute
-BASIC=$(aux4 computer linux find "" --role AXButton --app galculator | jq '.matches | length')
-aux4 computer linux menu --app galculator --path "View > Scientific Mode" --mode background | jq -c '{mode, pressed, checked}'
+BASIC=$(aux4 computer linux element find "" --role AXButton --app galculator | jq '.matches | length')
+aux4 computer linux menu click --app galculator --path "View > Scientific Mode" --mode background | jq -c '{mode, pressed, checked}'
 sleep 1
-SCI=$(aux4 computer linux find "" --role AXButton --app galculator | jq '.matches | length')
+SCI=$(aux4 computer linux element find "" --role AXButton --app galculator | jq '.matches | length')
 jq -n -c --argjson b "$BASIC" --argjson s "$SCI" '($s > $b)'
 ```
 
@@ -46,10 +46,10 @@ true
 ### should switch back to Basic Mode
 
 ```execute
-BASIC_BEFORE=$(aux4 computer linux find "" --role AXButton --app galculator | jq '.matches | length')
-aux4 computer linux menu --app galculator --path "view > basic mode" --mode background | jq -c '{path}'
+BASIC_BEFORE=$(aux4 computer linux element find "" --role AXButton --app galculator | jq '.matches | length')
+aux4 computer linux menu click --app galculator --path "view > basic mode" --mode background | jq -c '{path}'
 sleep 1
-BASIC_AFTER=$(aux4 computer linux find "" --role AXButton --app galculator | jq '.matches | length')
+BASIC_AFTER=$(aux4 computer linux element find "" --role AXButton --app galculator | jq '.matches | length')
 jq -n -c --argjson before "$BASIC_BEFORE" --argjson after "$BASIC_AFTER" '($after < $before)'
 ```
 
@@ -61,7 +61,7 @@ true
 ### should reject a missing menu item and list the available ones
 
 ```execute
-aux4 computer linux menu --app galculator --path "View > No Such Item"
+aux4 computer linux menu click --app galculator --path "View > No Such Item"
 ```
 
 ```error:partial
@@ -73,7 +73,7 @@ Available: *?
 ### should copy the display value through Edit > Copy Display Value
 
 ```execute
-aux4 computer linux shortcut ctrl+c --app galculator --mode background | jq -c '{method, mode, isCopy: (.menuItem | test("Copy"))}'
+aux4 computer linux keyboard shortcut ctrl+c --app galculator --mode background | jq -c '{method, mode, isCopy: (.menuItem | test("Copy"))}'
 ```
 
 ```expect
@@ -93,7 +93,7 @@ true
 ### should reject a shortcut with no matching menu item
 
 ```execute
-aux4 computer linux shortcut ctrl+shift+F12 --app galculator --mode background
+aux4 computer linux keyboard shortcut ctrl+shift+F12 --app galculator --mode background
 ```
 
 ```error:partial
