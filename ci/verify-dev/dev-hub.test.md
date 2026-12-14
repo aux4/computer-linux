@@ -144,3 +144,19 @@ aux4 computer provider conformance --provider linux 2>&1 | sed -E 's/\x1b\[[0-9;
 ```expect:regex
 ^Tests:\s+\d+ passed, \d+ total$
 ```
+
+## screenshot output on the isolated X11 desktop
+
+### should copy the same region to a PNG file and the clipboard
+
+```execute
+PNG=$(mktemp --suffix=.png)
+trap 'rm -f "$PNG"' EXIT
+aux4 computer linux screen capture --region 10,10,80,60 --output "$PNG" --clipboard true | jq -c '{width,height,clipboard}'
+xclip -selection clipboard -t image/png -o | cmp - "$PNG" && echo identical
+```
+
+```expect
+{"width":80,"height":60,"clipboard":true}
+identical
+```

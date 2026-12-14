@@ -31,8 +31,7 @@ The Linux provider looks up the visible button again for each press. It rejects 
 aux4 aux4 pkger install aux4/computer-linux
 ```
 
-This installs `aux4/computer` too. Text recognition needs Tesseract (`tesseract-ocr`), which the installer asks your
-package manager for.
+This also installs `aux4/computer`. The installer checks for Tesseract (OCR), `slop` (interactive region selection) and `xclip` (image clipboard). On Debian or Ubuntu you can install all three beforehand with `sudo apt-get install tesseract-ocr slop xclip`.
 
 ## Requirements
 

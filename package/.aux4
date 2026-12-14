@@ -26,13 +26,13 @@
       "brew:tesseract"
     ],
     [
-      "test:slop --version",
+      "test:which slop",
       "apt:slop",
       "dnf:slop",
       "apk:slop"
     ],
     [
-      "test:xclip -version",
+      "test:which xclip",
       "apt:xclip",
       "dnf:xclip",
       "apk:xclip"
