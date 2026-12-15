@@ -645,3 +645,45 @@ func cmdDialog(a map[string]string) (obj, *cmdError) {
 	}
 	return o, nil
 }
+
+func elementAction(op string) handler {
+	return func(a map[string]string) (obj, *cmdError) {
+		if a["element"] == "" {
+			return nil, errf("--element is required")
+		}
+		if dryRun() {
+			return obj{"dryRun": true, "element": a["element"], "method": op}, nil
+		}
+		ap, e := targetApp(a["app"], true)
+		if e != nil {
+			return nil, e
+		}
+		b, ai, e := ap.needA11y()
+		if e != nil {
+			return nil, e
+		}
+		el, e := b.resolve(ai, a["element"])
+		if e != nil {
+			return nil, e
+		}
+		method, ok := op, false
+		switch op {
+		case "focus":
+			ok = b.grabFocus(el)
+		case "invoke":
+			var err error
+			method, err = b.press(el)
+			ok = err == nil
+		default:
+			if el.has(stExpandable) && el.has(stExpanded) == (op == "expand") {
+				method, ok = "unchanged", true
+			} else {
+				method, ok = b.doNamedAction(el, op, "expand or contract", "expand or collapse")
+			}
+		}
+		if !ok {
+			return nil, errf("Element does not support %s or refused the action", op)
+		}
+		return obj{"app": ap.Name, "element": shortElem(el), "method": method}, nil
+	}
+}

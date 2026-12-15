@@ -1,10 +1,13 @@
-# 2.0.0
+# 2.1.0
 
-Install version 2 of the core and the platform provider together. The CLI now groups actions by their target.
-Use `app list`, `window list`, `element find`, `mouse click`, `keyboard type`, `menu click` and `dialog click`.
-The former flat names have been removed. The shared `state`, `wait`, `stop`, `resume` and `log` commands remain at the root.
+- Verify actions and inspect native element capabilities.
+- Locate images, compare captures and stream changing frames.
+- Use clipboard files, temporary annotations and native event monitoring.
+- Opt into control sessions with physical takeover and emergency stop.
 
-- Capture a display or region with `screen capture` and save it to a file, the clipboard or both.
-- Scroll at the pointer with `mouse scroll` or `mouse scroll up`.
-- Manage local processes by PID with `process`. Use `process suspend` to pause a process.
-- Check compatibility with `provider info`. Providers must speak contract 2.
+- Watch accessibility or pixel changes and wait for stable views, dialogs, focus and control values.
+- Share observations with named sessions. Pause clears the cached view.
+- Choose action feedback with `--feedback` and inspect changes before acting again.
+- Use timed pointer motion, drag paths, separate press and release events, and bounded key holds.
+
+Install the 2.1 core and provider together. Existing text and role waits keep their native behavior.

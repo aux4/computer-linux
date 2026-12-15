@@ -31,6 +31,7 @@ const (
 	stChecked     = 4
 	stEditable    = 7
 	stEnabled     = 8
+	stExpandable  = 9
 	stExpanded    = 10
 	stFocusable   = 11
 	stFocused     = 12

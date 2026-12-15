@@ -333,6 +333,25 @@ func cmdState(a map[string]string) (obj, *cmdError) {
 					}
 					if interactive {
 						tagControl(c, e, commands, v)
+					} else {
+						actions := []string{}
+						if c.has(stFocusable) {
+							actions = append(actions, "focus")
+						}
+						if c.ifaces[ifAction] {
+							actions = append(actions, "invoke")
+						}
+						if c.has(stExpandable) {
+							if c.has(stExpanded) {
+								actions = append(actions, "collapse")
+							} else {
+								actions = append(actions, "expand")
+							}
+						}
+						if action := interaction(c); action != "" {
+							actions = append(actions, action)
+						}
+						e["actions"] = actions
 					}
 					els = append(els, e)
 				}

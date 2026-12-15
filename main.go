@@ -34,6 +34,10 @@ var argSpecs = map[string][]string{
 	"state":             {"app", "depth", "limit", "format"},
 	"menu":              {"app", "path", "depth", "mode"},
 	"select":            {"app", "all", "text", "occurrence", "start", "length", "element", "mode"},
+	"element-focus":     {"app", "element"},
+	"element-expand":    {"app", "element"},
+	"element-collapse":  {"app", "element"},
+	"element-invoke":    {"app", "element"},
 	"set":               {"app", "element", "value", "checked", "option", "mode"},
 	"dialog":            {"app", "press", "mode"},
 	"log":               {"limit"},
@@ -59,7 +63,7 @@ var handlers map[string]handler
 // isAction: commands that send input or change state — logged and refused while stopped.
 func isAction(cmd string, a map[string]string) bool {
 	switch cmd {
-	case "click", "type", "shortcut", "scroll", "drag", "move", "set", "select", "open", "focus",
+	case "element-focus", "element-expand", "element-collapse", "element-invoke", "click", "type", "shortcut", "scroll", "drag", "move", "set", "select", "open", "focus",
 		"quit", "hide", "unhide", "clipboard-copy", "clipboard-paste",
 		"window-move", "window-resize", "window-minimize", "window-restore", "window-close", "window-fullscreen", "window-raise":
 		return true
@@ -95,7 +99,7 @@ func logName(cmd string, args map[string]string) string {
 		return "screen capture"
 	}
 
-	if strings.HasPrefix(cmd, "clipboard-") || strings.HasPrefix(cmd, "window-") {
+	if strings.HasPrefix(cmd, "element-") || strings.HasPrefix(cmd, "clipboard-") || strings.HasPrefix(cmd, "window-") {
 		return strings.Replace(cmd, "-", " ", 1)
 	}
 	return cmd
@@ -109,7 +113,11 @@ func main() {
 		"click": cmdClick, "move": cmdMove, "drag": cmdDrag, "type": cmdType, "shortcut": cmdShortcut, "scroll": cmdScroll,
 		"cursor": cmdCursor, "screen": cmdScreen, "apps": cmdApps, "windows": cmdWindows,
 		"quit": cmdQuit, "hide": cmdHide, "unhide": cmdUnhide, "open": cmdOpen, "focus": cmdFocus,
-		"menu": cmdMenu, "select": cmdSelect, "set": cmdSet, "dialog": cmdDialog,
+		"element-focus":    elementAction("focus"),
+		"element-expand":   elementAction("expand"),
+		"element-collapse": elementAction("collapse"),
+		"element-invoke":   elementAction("invoke"),
+		"menu":             cmdMenu, "select": cmdSelect, "set": cmdSet, "dialog": cmdDialog,
 		"log": cmdLog, "stop": cmdStop, "resume": cmdResume,
 		"clipboard-copy": cmdClipboardCopy, "clipboard-paste": cmdClipboardPaste, "clipboard-read": cmdClipboardRead,
 		"window-list": cmdWindowList, "window-move": cmdWindowMove, "window-resize": cmdWindowResize,

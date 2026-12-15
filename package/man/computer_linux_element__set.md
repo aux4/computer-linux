@@ -37,3 +37,9 @@ aux4 computer linux element set --app mousepad --element 0.0.2.0.0.0 --value "Se
 ```json
 {"after":"Set by aux4","app":"Mousepad","before":"Hello from aux4/computer-linux CI","element":{"label":"","ref":"0.0.2.0.0.0","role":"text"},"method":"EditableText","mode":"background"}
 ```
+
+#### Action feedback
+
+Use `--feedback auto|changes|state|screen|none` to select feedback. Screen saves a temporary PNG. Add `--stable 300ms` to wait for a quiet accessibility view with auto, changes or state.
+
+Use `--expect-text` and/or `--expect-role`, or `--expect-dialog true|false`, with an optional `--timeout 5s`. Check `executed`, `changed`, `verified` and `elapsed` in the receipt. Failed verification exits nonzero after the action. Inspect before retrying.

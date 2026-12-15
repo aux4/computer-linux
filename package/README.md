@@ -33,6 +33,130 @@ aux4 aux4 pkger install aux4/computer-linux
 
 This also installs `aux4/computer`. The installer checks for Tesseract (OCR), `slop` (interactive region selection) and `xclip` (image clipboard). On Debian or Ubuntu you can install all three beforehand with `sudo apt-get install tesseract-ocr slop xclip`.
 
+## Observing changes and controlling input
+
+Use the 2.1 core with a matching provider. Start with `state` for a single view. Use `wait` for a known condition and `watch` when several kinds of change could matter.
+
+```bash
+aux4 computer wait --app Editor --change true --stable 500ms --timeout 10s
+aux4 computer wait --app Editor --dialog true
+aux4 computer wait --app Editor --focus true
+aux4 computer wait --app Editor --element 0.3 --enabled true --value Ready
+aux4 computer watch --app Editor --interval 250ms --timeout 30s
+aux4 computer screen watch --region 10,20,400,300 --limit 1 --timeout 5s
+```
+
+The first sample sets the baseline. `--stable` alone can succeed without any change. Add `--change true` to require a transition first. Text, role and disappearance checks still use the provider’s native wait. Run them separately from change checks.
+
+A watch emits one JSON object per change. Events include `element.changed`, `element.added`, `element.removed`, `dialog.opened`, `dialog.closed`, `focused.changed`, `windows.changed` and `screen.changed`. Screen observation compares captured PNGs, returns hashes and removes each temporary image. Use `screen capture` for the actual pixels. A fixed region uses display coordinates and cannot be combined with an app. Sampling can miss brief changes between observations.
+
+### Feedback after an action
+
+```bash
+aux4 computer element click --app Editor --element 0.3 --feedback changes --stable 300ms
+aux4 computer keyboard press enter --feedback state
+```
+
+- `auto` is the shared CLI default for app interactions. It adds `state` and, when a baseline is available, `changed` and `changes`.
+- `changes` returns the receipt and differences without a full tree. `changed: false` means the sampled views matched. Check the intended result before retrying an action.
+- `state` requests a fresh accessibility view. `screen` explicitly saves a temporary PNG and returns its capture receipt. Remove that file when finished.
+- `none` keeps only the action receipt. Direct provider actions default to raw receipts. Supply `--feedback` to opt in.
+
+Use `--stable` with state or change feedback to wait for a quiet period after a successful action. A missing view or `stable: false` never triggers another action.
+
+### Shared observation sessions
+
+```bash
+aux4 computer session start editor --app Editor --interval 300ms --timeout 10m
+aux4 computer wait --session editor --stable 500ms
+aux4 computer session snapshot editor
+aux4 computer watch --session editor --timeout 10s
+aux4 computer session pause editor
+aux4 computer session resume editor
+aux4 computer session stop editor
+```
+
+The local worker holds the latest observation in memory. `session info` shows its sequence number and `session list` shows active workers. Pause clears the view. Sessions expire after 30 minutes by default. Each session has one target. Use `--source screen` or `--region` at startup for visual checks. The worker polls the provider and clients can reuse the latest sample. It does not record a video or retain event history. The automation stop switch blocks input and leaves read-only observation available.
+
+### Verify an action
+
+```bash
+aux4 computer element inspect --app Editor --element 0.3
+aux4 computer element click --app Editor --element 0.3 --expect-text Saved --timeout 5s
+```
+
+Use `--expect-text`, `--expect-role`, or both to check the result with the provider's wait command. Use `--expect-dialog true` or `false` separately. The default verification timeout is five seconds. The receipt includes `executed`, `verified`, `changed` and `elapsed` in seconds. A null change means comparison was unavailable. On failed verification the command exits nonzero and writes the receipt to stderr. Inspect the result before considering another action. The command never retries the action.
+
+Use the current reference for `element focus`, `invoke`, `expand` or `collapse`. Support depends on the control's native accessibility actions. `element hover` and `element scroll` use the center of the element on the foreground desktop. Make sure the target is visible and unobstructed.
+
+### Inspect the screen
+
+```bash
+aux4 computer inspect --x 450 --y 320
+aux4 computer screen pixel --x 450 --y 320
+aux4 computer screen inspect --x 450 --y 320
+aux4 computer screen find --image icon.png --threshold 0.98
+aux4 computer screen find --text "Continue"
+aux4 computer screen diff --before a.png --after b.png
+aux4 computer screen stream --region 10,20,400,300 --limit 2 --timeout 5s
+```
+
+`inspect` combines the current app, window, smallest matching control, available actions, color and OCR. Accessibility and OCR failures appear separately. `screen inspect` uses only pixels and OCR. Use `--input image.png` with screen pixel, inspect or find to examine a file. Image matching compares same-size RGB samples, ignores fully transparent template pixels and reports an approximate similarity score. Use 1 for exact matching. Coordinates refer to the captured image. Check scaling before acting on a different display.
+
+`screen diff` reports a pixel count and the smallest rectangle containing every change. Live `screen watch` adds a diff to change events. The rectangle is relative to the captured region. `screen stream` sends an initial PNG and changed frames as base64 JSON Lines. Bound streams with a timeout or frame limit and treat the output as private.
+
+### Clipboard and annotations
+
+```bash
+aux4 computer clipboard write --file note.txt
+aux4 computer clipboard write --text "Ready"
+aux4 computer clipboard formats
+aux4 computer clipboard read --output note.txt
+aux4 computer clipboard watch --timeout 10s
+aux4 computer clipboard clear
+aux4 computer overlay highlight --element 0.3 --duration 2s
+aux4 computer overlay circle --x 100 --y 100 --radius 30
+aux4 computer overlay rectangle --x 10 --y 20 --width 80 --height 40
+aux4 computer overlay arrow --x 20 --y 30 --toX 80 --toY 90
+aux4 computer overlay text --x 10 --y 20 --text "Click here"
+aux4 computer overlay draw --path points.json
+aux4 computer overlay clear
+```
+
+Use a .png file for clipboard images. Other files use UTF-8. Clipboard watch emits change events without content. Linux compares clipboard data and can miss identical writes. Annotations pass pointer events through to the desktop. Each replaces the previous annotation, expires after three seconds by default and can stay for up to a minute. Draw uses the same path format as mouse drag.
+
+### Control sessions and takeover
+
+```bash
+aux4 computer event watch --timeout 5s
+aux4 computer session start editor --app Editor --control true
+aux4 computer session snapshot editor
+aux4 computer session execute editor --action "keyboard press" --args '{"key":"enter"}'
+aux4 computer session info editor
+aux4 computer session stop editor
+```
+
+Observation is the default. Explicit control opens a persistent local input device. Wait for a completed sample before sending an action. The worker accepts keyboard press and hold, plus mouse click, move, hover and drag. Arguments are JSON strings. It serializes requests and invalidates the sample after each action. An app target requires that app to be frontmost at dispatch. Pointer targets must be inside a visible window of the scoped app. Coordinates remain global. App scope cannot prevent another application from taking focus during an action.
+
+Physical input pauses the control session and interrupts its gesture. Press Escape twice within 600 ms while monitoring to activate the shared stop switch. Use `aux4 computer resume` to clear the switch, then `aux4 computer session resume editor` and wait for a fresh snapshot. These controls apply to the session worker. Independent CLI actions still require the shared stop switch. Losing the native monitor pauses execution. Restart the session to reconnect.
+
+`event watch` reports physical input categories without key contents. Linux also reports X11 window and root changes. Windows reports foreground window changes. Accessibility and screenshot watches sample the view periodically. Short transitions can occur between samples.
+
+Linux input and overlays require X11, with XTEST and Shape respectively. Native events require xinput and stdbuf with access to the XInput2 root subscription. Clipboard file operations use xclip. macOS requires Input Monitoring for control sessions, Accessibility for input and Screen Recording for live pixels. Windows uses an interactive desktop and Windows PowerShell for clipboard files and overlays.
+
+### Foreground input
+
+```bash
+aux4 computer mouse hover --x 100 --y 200 --duration 300ms
+aux4 computer keyboard hold shift --duration 500ms
+aux4 computer mouse down --button left
+aux4 computer mouse move --x 120 --y 250 --duration 300ms
+aux4 computer mouse up --button left
+aux4 computer mouse drag --path points.json --duration 1s
+```
+
+A path is a JSON array such as `[{"x":20,"y":40},{"x":80,"y":60},{"x":90,"y":120}]`. Use 2 to 4096 integer points. Foreground input goes to the active desktop. Check focus first. Pair `down` with `up`. The owner releases after 15 seconds by default, after a specified duration of at most one minute, or when automation stops. Linux requires X11 and XTEST. macOS requires Accessibility permission.
+
 ## Requirements
 
 - An **X11 session** (`DISPLAY` set) for screenshots, OCR of the screen, real input and window management.
@@ -106,8 +230,8 @@ aux4 computer linux mouse click --app galculator --x 100 --y 280
 
 ## Version 2 command groups
 
-Use the 2.0.0 core and a matching provider. The public groups are `app`, `window`, `mouse`, `keyboard`, `clipboard`, `screen`, `element`, `menu`, `dialog`, `process` and `provider`.
-The root retains `state`, `wait`, `stop`, `resume` and `log`. Run `aux4 computer linux <group> --help` for options.
+Use the 2.1 core and a matching provider. The public groups are `app`, `window`, `mouse`, `keyboard`, `clipboard`, `screen`, `element`, `menu`, `dialog`, `process`, `session` and `provider`.
+The root retains `state`, `wait`, `watch`, `stop`, `resume` and `log`. Run `aux4 computer linux <group> --help` for options.
 
 ```bash
 aux4 computer linux app list

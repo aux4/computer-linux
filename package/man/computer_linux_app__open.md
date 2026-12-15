@@ -38,3 +38,9 @@ aux4 computer linux app open --file /tmp/notes.txt --app mousepad --wait 10s
 ```json
 {"app":"Mousepad","command":["/usr/bin/mousepad","/tmp/notes.txt"],"desktopId":"org.xfce.mousepad","file":"/tmp/notes.txt","mode":"background","opened":"mousepad","pid":4120,"restored":{"frontmost":true},"waited":0.62,"window":{"frame":{"height":480,"width":640,"x":639,"y":20},"id":6291459,"title":"notes.txt - Mousepad"}}
 ```
+
+#### Action feedback
+
+Use `--feedback auto|changes|state|screen|none` to select feedback. Screen saves a temporary PNG. Add `--stable 300ms` to wait for a quiet accessibility view with auto, changes or state.
+
+Use `--expect-text` and/or `--expect-role`, or `--expect-dialog true|false`, with an optional `--timeout 5s`. Check `executed`, `changed`, `verified` and `elapsed` in the receipt. Failed verification exits nonzero after the action. Inspect before retrying.
